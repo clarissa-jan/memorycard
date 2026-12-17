@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id" data-tema="terang">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magicard — Game Memori Belajar Mandiri</title>
+  <!-- Font modern dari Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Dekorasi latar belakang pastel lembut -->
+  <div class="latar-dekor" aria-hidden="true">
+    <span class="bola bola-1"></span>
+    <span class="bola bola-2"></span>
+    <span class="bola bola-3"></span>
+  </div>
+
+  <!-- Kanvas untuk animasi confetti saat menang -->
+  <canvas id="kanvas-confetti" aria-hidden="true"></canvas>
+
+  <!-- Bilah atas (Header) -->
+  <header class="topbar">
+    <div class="merek">
+      <span class="ikon-merek" aria-hidden="true">✨</span>
+      <span>Magicard</span>
+    </div>
+    <div class="kontrol-atas">
+      <div id="info-akun-atas" class="info-akun-atas" hidden>
+        <span class="chip-pengguna" id="badge-pengguna"></span>
+        <button type="button" class="tombol tombol-kecil tombol-sekunder" id="tombol-keluar">Keluar</button>
+      </div>
+      <button type="button" class="tombol-ikon" id="tombol-suara" aria-label="Matikan suara" aria-pressed="false" title="Efek suara">
+        🔊
+      </button>
+      <button type="button" class="tombol-ikon" id="tombol-tema" aria-label="Aktifkan mode gelap" aria-pressed="false" title="Ganti mode terang/gelap">
+        🌙
+      </button>
+    </div>
+  </header>
+
+  <main class="wadah-utama">
+    <!-- ==================== LAYAR 1: LOGIN ==================== -->
+    <section id="layar-login" class="layar aktif" aria-labelledby="judul-login">
+      <div class="kartu-kaca panel-login">
+        <div class="lencana-hero">Belajar Mandiri Lebih Seru</div>
+        <h1 id="judul-login" class="judul-besar">Masuk ke Magicard</h1>
+        <p class="subjudul">Buat kartu belajarmu sendiri, hafalkan dengan flashcard, lalu uji ingatanmu lewat game memori.</p>
+
+        <form id="form-login" novalidate>
+          <div class="grup-input">
+            <label for="nama">Nama Pengguna</label>
+            <input id="nama" name="nama" type="text" placeholder="Contoh: rina" maxlength="20" autocomplete="username" required>
+          </div>
+          <div class="grup-input">
+            <label for="pin">PIN (minimal 4 karakter)</label>
+            <input id="pin" name="pin" type="password" placeholder="Jangan gunakan password asli" maxlength="12" autocomplete="current-password" required>
+          </div>
+          <button type="submit" class="tombol tombol-utama tombol-penuh">Masuk / Daftar Otomatis</button>
+        </form>
+
+        <p id="pesan-login" class="pesan-status" role="status" aria-live="polite"></p>
+
+        <div class="catatan-lokal">
+          <strong>💾 Info Penyimpanan:</strong> Semua data akun, materi belajar, dan papan rekor tersimpan langsung di browser ini (<code>localStorage</code>), tanpa server. Gunakan fitur <strong>Ekspor / Impor JSON</strong> jika ingin memindahkan materi ke perangkat lain.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAYAR 2: BERANDA ==================== -->
+    <section id="layar-beranda" class="layar" hidden aria-labelledby="sapaan-beranda">
+      <div class="kartu-kaca tajuk-beranda">
+        <div>
+          <p class="label-sapaan">Selamat datang kembali 👋</p>
+          <h1 id="sapaan-beranda" class="judul-sedang">Halo, <span id="siapa"></span>!</h1>
+          <p class="subjudul-kecil" id="ringkasan-beranda">Pilih materi untuk mulai belajar atau buat materi baru.</p>
+        </div>
+        <div class="aksi-beranda">
+          <button type="button" class="tombol tombol-utama" id="tombol-buat">➕ Buat Materi Baru</button>
+          <button type="button" class="tombol tombol-sekunder" id="tombol-buka-rekor">🏆 Papan Rekor</button>
+          <button type="button" class="tombol tombol-sekunder" id="tombol-impor">📥 Impor JSON</button>
+          <button type="button" class="tombol tombol-sekunder" id="tombol-ekspor-semua">📤 Ekspor Semua</button>
+          <input type="file" id="input-impor" accept=".json,application/json" hidden aria-label="Pilih file JSON materi">
+        </div>
+      </div>
+
+      <p id="pesan-beranda" class="pesan-status" role="status" aria-live="polite"></p>
+
+      <div id="daftar-materi" class="grid-materi" aria-label="Daftar materi belajar"></div>
+    </section>
+
+    <!-- ==================== LAYAR 3: MODE BELAJAR (FLASHCARD) ==================== -->
+    <section id="layar-belajar" class="layar" hidden aria-labelledby="judul-belajar">
+      <div class="kartu-kaca bar-navigasi-layar">
+        <button type="button" class="tombol tombol-sekunder tombol-kecil" id="kembali-dari-belajar">← Beranda</button>
+        <div class="info-judul-layar">
+          <span class="lencana-kecil">Mode Belajar (Flashcard)</span>
+          <h2 id="judul-belajar" class="judul-layar-aktif">Judul Materi</h2>
+        </div>
+        <div class="grup-kanan-layar">
+          <button type="button" class="tombol tombol-sekunder tombol-kecil" id="tombol-acak-flashcard">🔀 Acak</button>
+          <button type="button" class="tombol tombol-utama tombol-kecil" id="tombol-ke-game">🎮 Mulai Main</button>
+        </div>
+      </div>
+
+      <div class="area-flashcard">
+        <p class="indikator-flashcard" id="indikator-flashcard">Kartu 1 dari 8</p>
+
+        <button type="button" id="kartu-flashcard" class="flashcard" aria-label="Balik kartu belajar" aria-pressed="false">
+          <span class="flashcard-dalam">
+            <span class="flashcard-sisi flashcard-depan">
+              <span class="label-sisi">ISTILAH / PERTANYAAN</span>
+              <span class="teks-flashcard" id="teks-flashcard-depan">...</span>
+              <span class="petunjuk-klik">Klik kartu atau tekan Spasi untuk melihat arti</span>
+            </span>
+            <span class="flashcard-sisi flashcard-belakang">
+              <span class="label-sisi">ARTI / JAWABAN</span>
+              <span class="teks-flashcard" id="teks-flashcard-belakang">...</span>
+              <span class="petunjuk-klik">Klik lagi untuk kembali ke istilah</span>
+            </span>
+          </span>
+        </button>
+
+        <div class="nav-flashcard">
+          <button type="button" class="tombol tombol-sekunder" id="flashcard-sebelum">← Sebelumnya</button>
+          <button type="button" class="tombol tombol-utama" id="flashcard-balik">🔄 Balik Kartu</button>
+          <button type="button" class="tombol tombol-sekunder" id="flashcard-berikut">Berikutnya →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAYAR 4: GAME MEMORI ==================== -->
+    <section id="layar-game" class="layar" hidden aria-labelledby="judul-game">
+      <div class="kartu-kaca bar-navigasi-layar">
+        <button type="button" class="tombol tombol-sekunder tombol-kecil" id="kembali-dari-game">← Beranda</button>
+        <div class="info-judul-layar">
+          <span class="lencana-kecil">Game Memori</span>
+          <h2 id="judul-game" class="judul-layar-aktif">Judul Materi</h2>
+        </div>
+        <button type="button" class="tombol tombol-sekunder tombol-kecil" id="tombol-ke-belajar">📖 Mode Belajar</button>
+      </div>
+
+      <div class="kartu-kaca panel-kontrol-game">
+        <div class="pilih-level" role="group" aria-label="Pilih tingkat kesulitan">
+          <button type="button" class="tombol-level" data-level="4">🌱 Mudah (4)</button>
+          <button type="button" class="tombol-level" data-level="6">⚡ Sedang (6)</button>
+          <button type="button" class="tombol-level" data-level="8">🔥 Sulit (8)</button>
+        </div>
+
+        <div class="statistik-game">
+          <div class="kotak-stat">
+            <span class="label-stat">Langkah</span>
+            <strong id="langkah">0</strong>
+          </div>
+          <div class="kotak-stat">
+            <span class="label-stat">Waktu</span>
+            <strong><span id="waktu">0</span> dtk</strong>
+          </div>
+          <div class="kotak-stat">
+            <span class="label-stat">Rekor Level</span>
+            <strong id="rekor">-</strong>
+          </div>
+        </div>
+
+        <div class="aksi-game">
+          <button type="button" class="tombol tombol-sekunder tombol-kecil" id="tombol-acak-ulang">🔀 Acak Ulang</button>
+          <button type="button" class="tombol tombol-sekunder tombol-kecil" id="tombol-jeda">⏸️ Jeda</button>
+          <button type="button" class="tombol tombol-hint tombol-kecil" id="tombol-hint">💡 Petunjuk (-15 poin)</button>
+        </div>
+
+        <div class="wadah-progres">
+          <div class="label-progres">
+            <span>Progres Pasangan</span>
+            <strong id="teks-progres">0 / 4 pasangan</strong>
+          </div>
+          <div class="rel-progres" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar-progres-aria">
+            <div class="isi-progres" id="isi-progres"></div>
+          </div>
+        </div>
+
+        <p id="info" class="info-game" role="status" aria-live="polite">Pilih level untuk mulai bermain.</p>
+      </div>
+
+      <div class="pembungkus-papan">
+        <div id="papan" class="papan-kartu" aria-label="Papan kartu memori"></div>
+        <div id="overlay-jeda" class="overlay-jeda" hidden>
+          <div class="kartu-kaca kotak-jeda">
+            <h3>⏸️ Permainan Dijeda</h3>
+            <p>Waktu dihentikan sementara. Klik lanjutkan jika sudah siap.</p>
+            <button type="button" class="tombol tombol-utama" id="tombol-lanjut-jeda">▶️ Lanjutkan</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL BUAT / EDIT MATERI ==================== -->
+  <div id="modal-materi" class="modal-latar" hidden role="dialog" aria-modal="true" aria-labelledby="judul-modal-materi">
+    <div class="kartu-kaca kotak-modal">
+      <div class="kepala-modal">
+        <h2 id="judul-modal-materi">Buat Materi Baru</h2>
+        <button type="button" class="tombol-tutup" id="tutup-modal-materi" aria-label="Tutup form materi">✕</button>
+      </div>
+      <form id="form-materi">
+        <div class="grup-input">
+          <label for="judul">Judul Materi</label>
+          <input id="judul" type="text" placeholder="Contoh: Bahasa Inggris Bab 1" maxlength="60" required>
+        </div>
+        <div class="grup-input">
+          <label for="isian">Daftar Istilah & Arti (minimal 2 baris)</label>
+          <p class="bantuan-format">
+            Sistem memisahkan otomatis setiap baris. Contoh format yang didukung:<br>
+            <code>Firewall = Penyaring jaringan</code> • <code>book - buku</code> • <code>Phishing adalah penipuan data</code> • <code>apple apel</code>
+          </p>
+          <textarea id="isian" rows="8" placeholder="Tulis satu pasangan per baris..." required></textarea>
+        </div>
+        <p id="pesan-materi" class="pesan-status" role="status" aria-live="polite"></p>
+        <div class="kaki-modal">
+          <button type="button" class="tombol tombol-sekunder" id="batal-materi">Batal</button>
+          <button type="submit" class="tombol tombol-utama">💾 Simpan Materi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL HASIL MENANG ==================== -->
+  <div id="modal-menang" class="modal-latar" hidden role="dialog" aria-modal="true" aria-labelledby="judul-menang">
+    <div class="kartu-kaca kotak-modal kotak-menang">
+      <div id="bintang-hasil" class="bintang-hasil" aria-label="Perolehan bintang"></div>
+      <h2 id="judul-menang">🎉 Selamat!</h2>
+      <p id="lencana-rekor-baru" class="lencana-rekor-baru" hidden>🏆 Rekor Baru Tercatat!</p>
+
+      <div class="kotak-poin">
+        <span>Total Poin</span>
+        <strong id="poin">0</strong>
+      </div>
+      <p id="rincian" class="rincian-hasil"></p>
+
+      <div class="kotak-evaluasi">
+        <h3>📌 Kartu yang sering salah</h3>
+        <div id="daftar-salah" class="daftar-salah"></div>
+      </div>
+
+      <div class="aksi-menang">
+        <button type="button" class="tombol tombol-utama" id="tombol-ulang-level">🔄 Ulang Level</button>
+        <button type="button" class="tombol tombol-aksen" id="lanjut">➡️ Lanjut Level Berikutnya</button>
+        <button type="button" class="tombol tombol-sekunder" id="tombol-ulangi-flashcard">📖 Pelajari di Flashcard</button>
+        <button type="button" class="tombol tombol-sekunder" id="tombol-tutup-menang">🏠 Kembali ke Beranda</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PAPAN REKOR ==================== -->
+  <div id="modal-rekor" class="modal-latar" hidden role="dialog" aria-modal="true" aria-labelledby="judul-modal-rekor">
+    <div class="kartu-kaca kotak-modal kotak-modal-lebar">
+      <div class="kepala-modal">
+        <h2 id="judul-modal-rekor">🏆 Papan Rekor Per Materi & Level</h2>
+        <button type="button" class="tombol-tutup" id="tutup-modal-rekor" aria-label="Tutup papan rekor">✕</button>
+      </div>
+      <div id="isi-papan-rekor" class="isi-papan-rekor"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
